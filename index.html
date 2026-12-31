@@ -24,11 +24,11 @@
 <body>
   <div class="card">
     <h1>Klaim Kode Lisensi YANIMATION</h1>
-    <p>Masukkan <strong>Email pembelian</strong> dan <strong>Nomor Order / Invoice Scalev</strong> kamu untuk mengambil kode lisensi secara instan.</p>
+    <p>Masukkan <strong>Nama Lengkap</strong> dan <strong>Email pembelian</strong> kamu untuk mengambil kode lisensi secara instan.</p>
+    <label for="buyerName">Nama Lengkap</label>
+    <input id="buyerName" type="text" placeholder="Contoh: Budi Santoso" autocomplete="name" />
     <label for="email">Email Pembelian</label>
     <input id="email" type="email" placeholder="nama@email.com" autocomplete="email" />
-    <label for="orderId">Nomor Order / Invoice Scalev</label>
-    <input id="orderId" type="text" placeholder="Contoh: INV-123456" autocomplete="off" />
     <button id="btnClaim" onclick="claim()">Ambil Kode Lisensi</button>
     <div id="msg" class="msg"></div>
     <div id="resultBox" class="box">
@@ -43,54 +43,54 @@
   <script>
     const API_URL = "https://script.google.com/macros/s/AKfycbyFLL3Io7RKv-9ndyXxjiED8sywLaxLsPS03nTEaGBMs7bSPY-1gTMvb2ph3rnJ0gmn/exec";
 
-    async function callClaimApi(email, orderId, retries = 1) {
+    async function callClaimApi(name, email, retries = 1) {
       try {
         const res = await fetch(API_URL, {
           method: "POST",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ action: "claim", email, order_id: orderId })
+          body: JSON.stringify({ action: "claim", name, email })
         });
         return await res.json();
       } catch (err) {
         if (retries > 0) {
           await new Promise(r => setTimeout(r, 1500));
-          return callClaimApi(email, orderId, retries - 1);
+          return callClaimApi(name, email, retries - 1);
         }
         throw err;
       }
     }
 
     async function claim() {
+      const name = document.getElementById("buyerName").value.trim();
       const email = document.getElementById("email").value.trim();
-      const orderId = document.getElementById("orderId").value.trim();
       const btn = document.getElementById("btnClaim");
       const msg = document.getElementById("msg");
       const box = document.getElementById("resultBox");
       box.style.display = "none";
       msg.className = "msg";
 
-      if (!email || !orderId) {
+      if (!name || !email) {
         msg.className = "msg err";
-        msg.textContent = "Email dan Nomor Order wajib diisi.";
+        msg.textContent = "Nama lengkap dan Email wajib diisi.";
         return;
       }
 
       btn.disabled = true;
-      btn.textContent = "Mencari data pesanan...";
+      btn.textContent = "Membuat kode lisensi...";
       msg.textContent = "";
 
       try {
-        const res = await callClaimApi(email, orderId, 1);
+        const res = await callClaimApi(name, email, 1);
         if (!res || !res.ok) {
           msg.className = "msg err";
-          msg.textContent = (res && res.error) ? res.error : "Gagal memverifikasi pesanan.";
+          msg.textContent = (res && res.error) ? res.error : "Gagal membuat kode lisensi.";
           return;
         }
         document.getElementById("licenseCode").textContent = res.license_key;
         document.getElementById("dlLink").href = res.download_url;
         box.style.display = "block";
         msg.textContent = res.reused
-          ? "Pesanan ini sudah pernah diklaim. Berikut kode yang sama:"
+          ? "Email ini sudah pernah klaim. Berikut kode lisensi yang sama:"
           : "Berhasil! Simpan kode ini untuk login di ekstensi.";
       } catch (err) {
         msg.className = "msg err";
